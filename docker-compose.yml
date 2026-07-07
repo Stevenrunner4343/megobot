@@ -1,0 +1,66 @@
+services:
+
+  go-app:
+    build: ./backend
+    container_name: app
+    environment:
+    - BOT_TOKEN=${BOT_TOKEN}
+    - POSTGRES_USER=${POSTGRES_USER}
+    - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+    - POSTGRES_DB=${POSTGRES_DB} # Ещё и сюда пишем а то из приложения не будет досутпа к паролям 
+    ports:
+      - "8082:8082"
+    volumes:
+      - ./backend:/app
+    networks:
+      - appnet
+   # restart: unless-stopped Не забудт включить когда будешь запускать 
+
+  frontend:
+    build: ./frontend
+    container_name: frontend
+    ports:
+      - "8080:80"
+    networks:
+      - appnet
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:15-alpine
+    container_name: db
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD} #Новый пароль смотри в .ENV
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    networks:
+      - appnet
+    restart: unless-stopped
+
+  adminer:
+    image: adminer
+    container_name: adminer
+    ports:
+      - "8081:8080"
+    networks:
+      - appnet
+    restart: unless-stopped
+      
+  rsshub:
+    image: diygod/rsshub:latest
+    container_name: rsshub
+    ports:
+      - "1200:1200"
+    networks:
+      - appnet
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+
+networks:
+  appnet:
+    driver: bridge
